@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Groww Root Bypass</string>
+    <string name="xposed_description">Bypass rooted device detection in Groww</string>
+    <string-array name="scope">
+        <item>com.nextbillion.groww</item>
+    </string-array>
+</resources>
