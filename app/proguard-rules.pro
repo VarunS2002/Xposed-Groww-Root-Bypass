@@ -1,3 +1,3 @@
--keep class com.varuns2002.root_bypass.RootBypass {*;}
--keep class com.varuns2002.root_bypass.HookConfig {*;}
+-keep class com.varuns2002.groww_root_bypass.RootBypass {*;}
+-keep class com.varuns2002.groww_root_bypass.HookConfig {*;}
 -keep class de.robv.android.xposed.** {*;}
