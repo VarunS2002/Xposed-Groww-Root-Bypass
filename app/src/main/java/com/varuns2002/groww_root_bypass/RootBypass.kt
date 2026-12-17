@@ -32,33 +32,51 @@ class RootBypass : IXposedHookLoadPackage {
                     if (HookConfig.DEBUG) XposedBridge.log("Root Bypass: Application.attach() hooked")
 
                     // Find/hook classes here
-
-                    for ((key, methods) in HookConfig.hooksMap) {
-                        val classNameNormal = key[0]
-                        val classNameObfuscated = key[1]
-
-                        val clazz = XposedHelpers.findClassIfExists(classNameObfuscated, cl)
-
-                        if (clazz != null) {
-                            if (HookConfig.DEBUG) XposedBridge.log("Root Bypass: $classNameNormal found")
-                            for (method in methods) {
-                                try {
-                                    XposedHelpers.findAndHookMethod(
-                                        clazz,
-                                        method,
-                                        XC_MethodReplacement.returnConstant(false)
-                                    )
-                                    if (HookConfig.DEBUG) XposedBridge.log("Root Bypass: $classNameNormal $classNameObfuscated $method hooked")
-                                } catch (error: Throwable) {
-                                    if (HookConfig.DEBUG) XposedBridge.log("Root Bypass: $classNameNormal $classNameObfuscated $method hook failed: $error")
-                                }
-                            }
-                        } else {
-                            if (HookConfig.DEBUG) XposedBridge.log("Root Bypass: $classNameNormal not found")
-                        }
-                    }
+                    hookAll(cl, HookConfig.hooksMapFalse, returnValue = false)
+                    hookAll(cl, HookConfig.hooksMapTrue, returnValue = true)
                 }
             }
         )
+    }
+
+    /**
+     * Hooks every method named in [map]'s values (regardless of parameter types/overloads,
+     * via [XposedBridge.hookAllMethods]) on the obfuscated class to always return [returnValue].
+     */
+    private fun hookAll(
+        cl: ClassLoader,
+        map: Map<Array<String>, Array<String>>,
+        returnValue: Boolean
+    ) {
+        for ((key, methods) in map) {
+            val classNameNormal = key[0]
+            val classNameObfuscated = key[1]
+
+            val clazz = XposedHelpers.findClassIfExists(classNameObfuscated, cl)
+
+            if (clazz != null) {
+                if (HookConfig.DEBUG) XposedBridge.log("Root Bypass: $classNameNormal found")
+                for (method in methods) {
+                    try {
+                        // hookAllMethods matches every overload of this method name, so it
+                        // works regardless of the (obfuscation-dependent) parameter types.
+                        val unhooks = XposedBridge.hookAllMethods(
+                            clazz,
+                            method,
+                            XC_MethodReplacement.returnConstant(returnValue)
+                        )
+                        if (unhooks.isEmpty()) {
+                            if (HookConfig.DEBUG) XposedBridge.log("Root Bypass: $classNameNormal $classNameObfuscated $method not found, skipped")
+                        } else if (HookConfig.DEBUG) {
+                            XposedBridge.log("Root Bypass: $classNameNormal $classNameObfuscated $method hooked (${unhooks.size} overload(s)) -> $returnValue")
+                        }
+                    } catch (error: Throwable) {
+                        if (HookConfig.DEBUG) XposedBridge.log("Root Bypass: $classNameNormal $classNameObfuscated $method hook failed: $error")
+                    }
+                }
+            } else {
+                if (HookConfig.DEBUG) XposedBridge.log("Root Bypass: $classNameNormal not found")
+            }
+        }
     }
 }
